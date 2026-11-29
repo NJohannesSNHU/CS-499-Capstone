@@ -35,6 +35,25 @@ public class Inventory extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Prevent inventory access without authentication.
+        if (!UserSession.isLoggedIn()) {
+
+            Intent intent = new Intent(
+                    this,
+                    MainActivity.class
+            );
+
+            intent.setFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK |
+                            Intent.FLAG_ACTIVITY_CLEAR_TASK
+            );
+
+            startActivity(intent);
+            finish();
+            return;
+        }
+
         setContentView(R.layout.activity_inventory);
 
         // Connect views to the XML layout.
@@ -55,9 +74,15 @@ public class Inventory extends AppCompatActivity {
         Button notificationButton =
                 findViewById(R.id.btnNotifications);
 
+        // Retrieve the authenticated user's ID.
+        int userId = UserSession.getUserId();
+
         // Set up the application's layers.
         InventoryRepository repository =
-                new InventoryRepository(this);
+                new InventoryRepository(
+                        this,
+                        userId
+                );
 
         InventoryService service =
                 new InventoryService(repository);
@@ -69,7 +94,7 @@ public class Inventory extends AppCompatActivity {
                 this, factory
         ).get(InventoryViewModel.class);
 
-// Search inventory as the user types.
+        // Search inventory as the user types.
         searchInventory.addTextChangedListener(new TextWatcher() {
 
             @Override
@@ -184,6 +209,9 @@ public class Inventory extends AppCompatActivity {
 
         // Log out.
         logoutButton.setOnClickListener(v -> {
+
+            // Clear the authenticated user session.
+            UserSession.logout();
 
             Intent intent = new Intent(
                     Inventory.this,

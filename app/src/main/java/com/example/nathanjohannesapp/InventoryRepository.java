@@ -5,49 +5,86 @@ import android.content.Context;
 
 import java.util.List;
 
-public class InventoryRepository implements InventoryDataSource {
+/**
+ * CS 499 - Enhancement Three: Databases
+ *
+ * Provides user-specific access to persistent inventory
+ * records while maintaining the existing data source interface.
+ */
+public class InventoryRepository
+        implements InventoryDataSource {
 
     private final DatabaseHelper db;
+    private final int userId;
 
-    public InventoryRepository(Context context) {
+    public InventoryRepository(
+            Context context,
+            int userId) {
+
+        if (userId <= 0) {
+
+            throw new IllegalArgumentException(
+                    "A valid user ID is required."
+            );
+        }
+
+        this.userId = userId;
+
         db = new DatabaseHelper(
                 context.getApplicationContext()
         );
     }
 
-    // Retrieve all inventory items.
+    // Retrieve inventory belonging to the current user.
+    @Override
     public List<InventoryItem> getAllItems() {
-        return db.getAllItems();
+
+        return db.getAllItems(userId);
     }
 
-    // Add a new inventory item.
-    public boolean addItem(String name, int quantity) {
-        return db.insertItem(name, quantity);
+    // Add an item for the current user.
+    @Override
+    public boolean addItem(
+            String name,
+            int quantity) {
+
+        return db.insertItem(
+                userId,
+                name,
+                quantity
+        );
     }
 
-    // Update an existing item's quantity.
-    public boolean updateQuantity(int id, int quantity) {
-        return db.updateItem(id, quantity) > 0;
+    // Update an item belonging to the current user.
+    @Override
+    public boolean updateQuantity(
+            int id,
+            int quantity) {
+
+        return db.updateItem(
+                userId,
+                id,
+                quantity
+        ) > 0;
     }
 
-    // Delete an inventory item.
+    // Delete an item belonging to the current user.
+    @Override
     public boolean deleteItem(int id) {
-        return db.deleteItem(id) > 0;
+
+        return db.deleteItem(
+                userId,
+                id
+        ) > 0;
     }
 
-    // Find an existing item by its name.
+    // Use an indexed SQL query instead of a linear search.
+    @Override
     public InventoryItem findItemByName(String name) {
 
-        for (InventoryItem item : getAllItems()) {
-
-            if (item.getItemName()
-                    .trim()
-                    .equalsIgnoreCase(name.trim())) {
-
-                return item;
-            }
-        }
-
-        return null;
+        return db.findItemByName(
+                userId,
+                name
+        );
     }
 }
